@@ -4,6 +4,7 @@ const { fetchModels } = require('../http');
 const { generateCommitMessage } = require('../commit');
 const { openSettingsPanel } = require('./settings');
 const { onLog } = require('../log');
+const { BASE_CSS } = require('./theme');
 const fs = require('fs');
 const path = require('path');
 
@@ -11,55 +12,40 @@ const readMedia = (name) => fs.readFileSync(path.join(__dirname, '..', '..', 'me
   .replace(/(<svg\b[^>]*?)\s+width="\d+"\s+height="\d+"/, '$1');
 
 const HTML = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>
-*{box-sizing:border-box}
-:root{--brick:#b8402c;--brick-hi:#cf5038;--cream:#f4efe6;--line:var(--vscode-panel-border,rgba(128,128,128,.2));--muted:var(--vscode-descriptionForeground)}
-body{font:12px/1.45 var(--vscode-font-family);color:var(--vscode-foreground);padding:12px;margin:0;display:flex;flex-direction:column;gap:12px}
+${BASE_CSS}
+body{padding:12px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
 .mascot{width:20px;height:20px;padding:3px;border-radius:5px;background:var(--brick);color:var(--cream);display:inline-flex;align-items:center;justify-content:center}
 .mascot svg{width:14px;height:14px}
 .actions{display:flex;gap:6px}
-.ibtn{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.3);backdrop-filter:blur(12px);color:#cfcfda;cursor:pointer;width:28px;height:28px;border-radius:999px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s,color .15s,transform .12s}
-.ibtn:hover{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);color:#fff}
-.ibtn:active{transform:scale(.94)}
 .sec{display:flex;flex-direction:column;gap:6px}
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .label{font-size:11px;font-weight:600;color:var(--muted)}
 #scope{font-size:11px;color:var(--muted);white-space:nowrap}
-#scope b{color:var(--vscode-foreground);font-weight:600}
-select,textarea{width:100%;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border,var(--line));border-radius:4px;padding:6px 8px;font:inherit}
-select{background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground)}
-textarea{min-height:96px;resize:vertical;font-family:var(--vscode-editor-font-family,monospace);font-size:12px;line-height:1.5}
-select:focus-visible,textarea:focus-visible,button:focus-visible{outline:1px solid var(--brick-hi);outline-offset:1px}
+#scope b{color:var(--fg);font-weight:600}
 .sw{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);cursor:pointer;user-select:none}
 .sw input{position:absolute;opacity:0;pointer-events:none}
-.track{width:30px;height:17px;border-radius:999px;background:rgba(128,128,128,.32);position:relative;transition:background .15s;flex-shrink:0}
-.track::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .16s ease}
-.sw input:checked+.track{background:var(--brick)}
+.track{width:30px;height:17px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid var(--line);position:relative;transition:background .15s;flex-shrink:0}
+.track::after{content:'';position:absolute;top:1.5px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .16s ease}
+.sw input:checked+.track{background:var(--brick);border-color:var(--brick-hi)}
 .sw input:checked+.track::after{transform:translateX(13px)}
 .cnt{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .row{display:flex;gap:6px}
-.btn{flex:1;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 12px;border:none;border-radius:999px;cursor:pointer;background:#f5f5f5;color:#0a0a0a;font:600 12px/1 var(--vscode-font-family);white-space:nowrap}
-.btn:hover:not(:disabled){background:#fff}
-.btn.sec{flex:0 0 auto;flex-shrink:0;padding:0 12px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:#cfcfda;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.3);backdrop-filter:blur(12px);transition:background .15s,border-color .15s,color .15s,transform .12s}
-.btn.sec:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);color:#fff}
-.btn.sec:active:not(:disabled){transform:scale(.96)}
-.btn.icon{width:32px;padding:0}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn svg{width:12px;height:12px;flex-shrink:0}
-.skel{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:4px;border:1px solid var(--vscode-input-border,var(--line));background:var(--vscode-input-background);min-height:96px}
+.row .btn{flex:1}
+.row .btn.sec{flex:0 0 auto}
+.skel{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--field);min-height:84px}
 .skel.show{display:flex}
 .skel-bar{height:10px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.13) 50%,rgba(255,255,255,.05) 75%);background-size:200% 100%;animation:shimmer 1.3s infinite}
-.skel-sel{height:30px;border-radius:4px;display:none}
+.skel-sel{height:34px;border-radius:10px;display:none}
 .skel-sel.show{display:block}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 #status{display:none;font-size:11.5px;color:var(--muted);word-break:break-word}
-#status.show{display:block}#status.err{color:var(--vscode-errorForeground)}
+#status.show{display:block}#status.err{color:#fca5a5}
 details{border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--muted)}
 summary{cursor:pointer;user-select:none;font-weight:600}
-summary:hover{color:var(--vscode-foreground)}
+summary:hover{color:var(--fg)}
 #logs{margin-top:6px;max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.45 var(--vscode-editor-font-family,monospace)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <template id="spin">%%SPIN%%</template>
 <div class="top">

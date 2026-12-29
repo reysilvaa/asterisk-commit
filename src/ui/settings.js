@@ -1,6 +1,7 @@
 const vscode = require('vscode');
 const { DEFAULT_PROMPT, getConfig, saveConfig, saveProxies } = require('../config');
 const { checkProxies } = require('../proxy');
+const { BASE_CSS } = require('./theme');
 
 let panel;
 
@@ -31,9 +32,8 @@ function openSettingsPanel() {
   });
 
   panel.webview.html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-*{box-sizing:border-box}
-:root{--bg:#0a0a0c;--card:#121215;--field:#0d0d10;--line:rgba(255,255,255,.08);--line-hi:rgba(255,255,255,.16);--fg:#f5f5fa;--muted:#8a8a98;--brick:#b8402c}
-body{font:13px/1.5 -apple-system,BlinkMacSystemFont,var(--vscode-font-family);background:var(--bg);color:var(--fg);padding:28px 24px;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+${BASE_CSS}
+body{background:var(--bg);padding:28px 24px;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .kicker{font:500 10.5px/1 var(--vscode-editor-font-family,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 h2{margin:6px 0 0;font-size:24px;font-weight:500;letter-spacing:-.025em;color:#fff}
@@ -45,15 +45,7 @@ h2{margin:6px 0 0;font-size:24px;font-weight:500;letter-spacing:-.025em;color:#f
 .field{display:flex;flex-direction:column;gap:5px}
 label{font-size:11.5px;font-weight:500;color:#c8c8d4}
 .lrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-input,textarea{width:100%;padding:8px 11px;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:10px;font:inherit;transition:border-color .15s}
-textarea{min-height:76px;resize:vertical;font-family:var(--vscode-editor-font-family,monospace);font-size:12px;line-height:1.5}
-input:focus-visible,textarea:focus-visible,button:focus-visible{outline:1px solid var(--line-hi);border-color:var(--line-hi)}
-.row{display:flex;align-items:center;gap:12px}
-button{height:36px;padding:0 18px;background:#f5f5f5;color:#0a0a0a;border:none;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s}
-button:hover{background:#fff}
-#reset{height:30px;padding:0 13px;font-size:11.5px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:#cfcfda;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.3);backdrop-filter:blur(12px);transition:background .15s,border-color .15s,color .15s,transform .12s}
-#reset:hover{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);color:#fff}
-#reset:active{transform:scale(.96)}
+#reset{height:30px;padding:0 13px;font-size:11.5px}
 #status{font:500 11.5px/1 var(--vscode-editor-font-family,monospace);color:#6ee7b7}
 details.card summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}
 details.card summary::-webkit-details-marker{display:none}
@@ -73,7 +65,7 @@ details.card[open] summary::after{transform:rotate(180deg)}
   </div>
 </div>
 <div class="card">
-  <div class="lrow"><div><div class="card-title">System Prompt &amp; Rules</div><div class="card-sub">Instructions sent to the model for every diff.</div></div><button id="reset" type="button">Reset default</button></div>
+  <div class="lrow"><div><div class="card-title">System Prompt &amp; Rules</div><div class="card-sub">Instructions sent to the model for every diff.</div></div><button id="reset" class="btn sec" type="button">Reset default</button></div>
   <textarea id="customPrompt" style="min-height:130px"></textarea>
 </div>
 <details class="card">
