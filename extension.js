@@ -10,12 +10,12 @@ function activate(context) {
     startProxyMonitor(getConfig, saveProxies),
     vscode.window.registerWebviewViewProvider('aiCommitClean.view', createSidebarProvider()),
     vscode.commands.registerCommand('aiCommitClean.settings', openSettingsPanel),
-    vscode.commands.registerCommand('aiCommitClean.generate', async () => {
+    vscode.commands.registerCommand('aiCommitClean.generate', async (scm) => {
       await vscode.window.withProgress(
         { location: vscode.ProgressLocation.SourceControl, title: 'Generating commit...' },
         async () => {
           try {
-            const { repo, message } = await generateCommitMessage();
+            const { repo, message } = await generateCommitMessage({ repoRoot: scm?.rootUri });
             repo.inputBox.value = message;
           } catch (err) {
             vscode.window.showErrorMessage(`Asterisk Commit: ${err.message}`);

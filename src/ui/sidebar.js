@@ -1,5 +1,5 @@
 const { getConfig } = require('../config');
-const { getTargetRepo, getScopeInfo } = require('../git');
+const { getRepos, getTargetRepo, getScopeInfo } = require('../git');
 const { fetchModels } = require('../http');
 const { generateCommitMessage } = require('../commit');
 const { openSettingsPanel } = require('./settings');
@@ -43,6 +43,7 @@ summary:hover{color:var(--brick-hi)}
 <template id="spin">%%SPIN%%</template>
 <div class="top"><span class="brand">%%ICON%%Asterisk Commit</span><span><button id="refresh" class="ibtn" title="Refresh">&#8635;</button><button id="settings" class="ibtn" title="Settings">&#9881;</button></span></div>
 <div id="scope">Checking git...</div>
+<select id="repo" style="display:none"></select>
 <select id="model"></select>
 <textarea id="msg" placeholder="Generated message appears here"></textarea>
 <div class="row"><button id="gen" class="btn">Generate</button><button id="apply" class="btn sec" title="Ctrl+Enter">Apply</button></div>
@@ -59,13 +60,15 @@ const show=(t,e)=>{$('status').textContent=t;$('status').className='show'+(e?' e
 const setScope=s=>{const el=$('scope');
   if(!s||s.mode==='clean')el.innerHTML='No changes';
   else el.innerHTML='<b>'+s.count+'</b> '+(s.mode==='staged'?'staged':'changed')+' file'+(s.count>1?'s':'');};
-$('refresh').onclick=()=>vscode.postMessage({type:'loadModels',force:true});
+$('repo').onchange=()=>vscode.postMessage({type:'scope',repoRoot:$('repo').value});
+$('refresh').onclick=()=>vscode.postMessage({type:'loadModels',force:true,repoRoot:$('repo').value});
 $('settings').onclick=()=>vscode.postMessage({type:'settings'});
-$('msg').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&$('msg').value.trim())vscode.postMessage({type:'apply',text:$('msg').value});};
-$('gen').onclick=()=>{const o=$('model').selectedOptions[0];setBusy(true);$('status').className='';vscode.postMessage({type:'generate',model:$('model').value,tier:o?o.dataset.tier:'all',autoRotate:$('rotate').checked});};
-$('apply').onclick=()=>{$('msg').value.trim()?vscode.postMessage({type:'apply',text:$('msg').value}):show('Commit message is empty.',true);};
+$('msg').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&$('msg').value.trim())vscode.postMessage({type:'apply',text:$('msg').value,repoRoot:$('repo').value});};
+$('gen').onclick=()=>{const o=$('model').selectedOptions[0];setBusy(true);$('status').className='';vscode.postMessage({type:'generate',model:$('model').value,tier:o?o.dataset.tier:'all',autoRotate:$('rotate').checked,repoRoot:$('repo').value});};
+$('apply').onclick=()=>{$('msg').value.trim()?vscode.postMessage({type:'apply',text:$('msg').value,repoRoot:$('repo').value}):show('Commit message is empty.',true);};
 window.addEventListener('message',({data})=>{
   if(data.type==='log'){$('logs').textContent+=($('logs').textContent?'\\n':'')+data.text;$('logs').scrollTop=$('logs').scrollHeight;return;}
+  if(data.type==='repos'){const r=data.repos||[];$('repo').style.display=r.length>1?'block':'none';$('repo').innerHTML=r.map(x=>'<option value="'+x.path+'">'+x.name+'</option>').join('');if(data.selected)$('repo').value=data.selected;return;}
   if(data.type==='scope')return setScope(data.scope);
   setBusy(false);
   if(data.type==='models'){allModels=data.models||[];render();if(data.selected&&[...$('model').options].some(o=>o.value===data.selected))$('model').value=data.selected;}
@@ -85,16 +88,23 @@ function createSidebarProvider() {
       view.webview.html = HTML
         .replace('%%ICON%%', () => readMedia('icon.svg'))
         .replace('%%SPIN%%', () => readMedia('loading.svg'));
-      const pushScope = async () => {
-        const repo = getTargetRepo();
-        const scope = repo ? await getScopeInfo(repo.rootUri.fsPath) : { mode: 'clean', count: 0 };
+      const pushScope = async (repoRoot) => {
+        const repos = getRepos();
+        const active = getTargetRepo(repoRoot);
+        view.webview.postMessage({
+          type: 'repos',
+          repos: repos.map((r) => ({ path: r.rootUri.fsPath, name: path.basename(r.rootUri.fsPath) })),
+          selected: active?.rootUri.fsPath || '',
+        });
+        const scope = active ? await getScopeInfo(active.rootUri.fsPath) : { mode: 'clean', count: 0 };
         view.webview.postMessage({ type: 'scope', scope });
       };
       view.onDidDispose(onLog((text) => view.webview.postMessage({ type: 'log', text })));
       view.onDidChangeVisibility(() => { if (view.visible) pushScope(); });
       view.webview.onDidReceiveMessage(async (data) => {
+        if (data.type === 'scope') return pushScope(data.repoRoot);
         if (data.type === 'loadModels') {
-          pushScope();
+          pushScope(data.repoRoot);
           const cfg = getConfig();
           if (data.force || !cachedModels.length || Date.now() - cachedAt >= 5 * 60 * 1000) {
             try {
@@ -109,18 +119,18 @@ function createSidebarProvider() {
         } else if (data.type === 'generate') {
           try {
             const { repo, message, usedModel, usedProxy } = await generateCommitMessage({
-              model: data.model, tier: data.tier, autoRotate: data.autoRotate, models: cachedModels,
+              model: data.model, tier: data.tier, autoRotate: data.autoRotate, models: cachedModels, repoRoot: data.repoRoot,
             });
             repo.inputBox.value = message;
             view.webview.postMessage({ type: 'result', text: message, usedModel, usedProxy });
           } catch (err) {
             view.webview.postMessage({ type: 'error', text: err.message });
           }
-          pushScope();
+          pushScope(data.repoRoot);
         } else if (data.type === 'settings') {
           openSettingsPanel();
         } else if (data.type === 'apply' && data.text) {
-          const repo = getTargetRepo();
+          const repo = getTargetRepo(data.repoRoot);
           if (!repo) return view.webview.postMessage({ type: 'error', text: 'No git repository found.' });
           repo.inputBox.value = data.text;
           view.webview.postMessage({ type: 'applied' });

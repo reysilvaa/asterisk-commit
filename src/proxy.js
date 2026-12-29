@@ -7,17 +7,9 @@ const cooldowns = new Map();
 const alive = new Set();
 let checking = false;
 
-async function probe(proxy, url) {
-  try {
-    const { stdout } = await exec('curl', [
-      '-sS', '-o', '/dev/null', '-w', '%{http_code}',
-      '--connect-timeout', '3', '--max-time', '4', '-x', proxy, url,
-    ]);
-    return Number(stdout.trim()) > 0;
-  } catch {
-    return false;
-  }
-}
+const probe = (proxy, url) => exec('curl', [
+  '-sS', '-o', '/dev/null', '-w', '%{http_code}', '--connect-timeout', '3', '--max-time', '4', '-x', proxy, url,
+]).then(({ stdout }) => Number(stdout.trim()) > 0, () => false);
 
 async function checkProxies(proxies, baseUrl, onPruned) {
   if (checking || !Array.isArray(proxies) || !proxies.length) return;
@@ -26,24 +18,15 @@ async function checkProxies(proxies, baseUrl, onPruned) {
   const surviving = [];
   try {
     for (let i = 0; i < proxies.length; i += 6) {
-      const batch = proxies.slice(i, i + 6);
-      await Promise.all(batch.map(async (p) => {
-        if (await probe(p, target)) {
-          alive.add(p);
-          cooldowns.delete(p);
-          surviving.push(p);
-        } else {
-          alive.delete(p);
-          cooldowns.set(p, Date.now() + 10 * 60 * 1000);
-        }
+      await Promise.all(proxies.slice(i, i + 6).map(async (p) => {
+        if (await probe(p, target)) { alive.add(p); cooldowns.delete(p); surviving.push(p); }
+        else { alive.delete(p); cooldowns.set(p, Date.now() + 10 * 60 * 1000); }
       }));
     }
     const removed = proxies.length - surviving.length;
     if (removed > 0 && typeof onPruned === 'function') await onPruned(surviving);
     log(`PROXY CHECK: ${surviving.length}/${proxies.length} alive${removed ? ` (removed ${removed} dead)` : ''}`);
-  } finally {
-    checking = false;
-  }
+  } finally { checking = false; }
 }
 
 function startProxyMonitor(getConfig, onPruned, intervalMs = 5 * 60 * 1000) {
@@ -57,10 +40,9 @@ function getProxyCandidates(proxies, maxAttempts = 3) {
   if (!Array.isArray(proxies) || !proxies.length) return [''];
   const now = Date.now();
   const healthy = proxies.filter((p) => (cooldowns.get(p) || 0) <= now);
-  if (!healthy.length) return ['']; // all known dead -> skip straight to direct
+  if (!healthy.length) return [''];
   const verified = healthy.filter((p) => alive.has(p));
-  const pool = verified.length ? verified : healthy;
-  return pool.sort(() => Math.random() - 0.5).slice(0, maxAttempts);
+  return (verified.length ? verified : healthy).sort(() => Math.random() - 0.5).slice(0, maxAttempts);
 }
 
 const markProxyBad = (p, ms = 5 * 60 * 1000) => { if (p) { alive.delete(p); cooldowns.set(p, Date.now() + ms); } };

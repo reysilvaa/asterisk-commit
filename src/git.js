@@ -12,10 +12,26 @@ const MAX_DIFF_CHARS = 16000;
 const runGit = (cwd, args) => exec('git', args, { cwd, maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => '');
 const linesOf = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
-function getTargetRepo() {
-  const repos = vscode.extensions.getExtension('vscode.git')?.exports?.getAPI(1)?.repositories || [];
+function getRepos() {
+  return vscode.extensions.getExtension('vscode.git')?.exports?.getAPI(1)?.repositories || [];
+}
+
+function getTargetRepo(rootUri) {
+  const repos = getRepos();
+  if (rootUri) {
+    const target = typeof rootUri === 'string' ? rootUri : rootUri.fsPath;
+    const exact = repos.find((r) => r.rootUri.fsPath === target);
+    if (exact) return exact;
+  }
   const active = vscode.window.activeTextEditor?.document?.uri?.fsPath;
-  return (active && repos.find((r) => active.startsWith(r.rootUri.fsPath))) || repos[0];
+  if (active) {
+    const match = repos.find((r) => {
+      const rel = path.relative(r.rootUri.fsPath, active);
+      return rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+    });
+    if (match) return match;
+  }
+  return repos[0];
 }
 
 async function getScopeInfo(cwd) {
@@ -106,4 +122,4 @@ async function getChanges(cwd) {
   ].filter(Boolean).join('\n\n');
 }
 
-module.exports = { getTargetRepo, getScopeInfo, getChanges };
+module.exports = { getRepos, getTargetRepo, getScopeInfo, getChanges };
