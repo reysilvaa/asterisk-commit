@@ -47,6 +47,12 @@ select:focus-visible,textarea:focus-visible,button:focus-visible{outline:1px sol
 .btn.icon{width:32px;padding:0}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn svg{width:12px;height:12px;flex-shrink:0}
+.skel{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:4px;border:1px solid var(--vscode-input-border,var(--line));background:var(--vscode-input-background);min-height:96px}
+.skel.show{display:flex}
+.skel-bar{height:10px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.13) 50%,rgba(255,255,255,.05) 75%);background-size:200% 100%;animation:shimmer 1.3s infinite}
+.skel-sel{height:30px;border-radius:4px;display:none}
+.skel-sel.show{display:block}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 #status{display:none;font-size:11.5px;color:var(--muted);word-break:break-word}
 #status.show{display:block}#status.err{color:var(--vscode-errorForeground)}
 details{border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--muted)}
@@ -63,11 +69,13 @@ summary:hover{color:var(--vscode-foreground)}
 <div class="sec">
   <div class="sec-head"><span class="label">Model</span><span id="scope">Checking...</span></div>
   <select id="repo" style="display:none"></select>
-  <select id="model"></select>
+  <div id="modelSkel" class="skel-bar skel-sel show"></div>
+  <select id="model" style="display:none"></select>
   <label class="sw"><span>Auto-rotate on error</span><input id="rotate" type="checkbox" checked/><span class="track"></span></label>
 </div>
 <div class="sec">
   <div class="sec-head"><span class="label">Commit message</span><span id="cnt" class="cnt">0 chars</span></div>
+  <div id="msgSkel" class="skel"><div class="skel-bar" style="width:72%"></div><div class="skel-bar" style="width:92%"></div><div class="skel-bar" style="width:48%"></div></div>
   <textarea id="msg" placeholder="Generated message appears here..."></textarea>
   <div class="row"><button id="gen" class="btn">Generate</button><button id="copy" class="btn sec icon" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button id="apply" class="btn sec" title="Ctrl+Enter">Apply</button></div>
 </div>
@@ -77,7 +85,8 @@ summary:hover{color:var(--vscode-foreground)}
 const vscode=acquireVsCodeApi(),$=id=>document.getElementById(id);
 let allModels=[];
 const render=()=>{$('model').innerHTML=allModels.length?allModels.map(id=>'<option value="'+id+'">'+id+'</option>').join(''):'<option value="">No models</option>';};
-const setBusy=b=>{$('gen').disabled=$('apply').disabled=b;$('gen').innerHTML=b?$('spin').innerHTML+'Generating':'Generate';};
+const setBusy=b=>{$('gen').disabled=$('apply').disabled=$('copy').disabled=b;$('gen').innerHTML=b?$('spin').innerHTML+'Generating':'Generate';$('msg').style.display=b?'none':'';$('msgSkel').classList.toggle('show',b);};
+const setModelsLoading=b=>{$('model').style.display=b?'none':'';$('modelSkel').classList.toggle('show',b);};
 const show=(t,e)=>{$('status').textContent=t;$('status').className='show'+(e?' err':'');};
 const setScope=s=>{const el=$('scope');
   if(!s||s.mode==='clean')el.textContent='No changes';
@@ -87,7 +96,7 @@ $('msg').oninput=updCnt;
 const copySvg=$('copy').innerHTML;
 $('copy').onclick=()=>{if(!$('msg').value.trim())return show('Commit message is empty.',true);navigator.clipboard.writeText($('msg').value);$('copy').textContent='✓';setTimeout(()=>$('copy').innerHTML=copySvg,1200);};
 $('repo').onchange=()=>vscode.postMessage({type:'scope',repoRoot:$('repo').value});
-$('refresh').onclick=()=>vscode.postMessage({type:'loadModels',force:true,repoRoot:$('repo').value});
+$('refresh').onclick=()=>{setModelsLoading(true);vscode.postMessage({type:'loadModels',force:true,repoRoot:$('repo').value});};
 $('settings').onclick=()=>vscode.postMessage({type:'settings'});
 $('msg').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&$('msg').value.trim())vscode.postMessage({type:'apply',text:$('msg').value,repoRoot:$('repo').value});};
 $('gen').onclick=()=>{setBusy(true);$('status').className='';vscode.postMessage({type:'generate',model:$('model').value,autoRotate:$('rotate').checked,repoRoot:$('repo').value});};
@@ -97,7 +106,7 @@ window.addEventListener('message',({data})=>{
   if(data.type==='repos'){const r=data.repos||[];$('repo').style.display=r.length>1?'block':'none';$('repo').innerHTML=r.map(x=>'<option value="'+x.path+'">'+x.name+'</option>').join('');if(data.selected)$('repo').value=data.selected;return;}
   if(data.type==='scope')return setScope(data.scope);
   setBusy(false);
-  if(data.type==='models'){allModels=data.models||[];render();if(data.selected&&[...$('model').options].some(o=>o.value===data.selected))$('model').value=data.selected;}
+  if(data.type==='models'){setModelsLoading(false);allModels=data.models||[];render();if(data.selected&&[...$('model').options].some(o=>o.value===data.selected))$('model').value=data.selected;}
   else if(data.type==='result'){$('msg').value=data.text;updCnt();show('Generated via '+(data.usedModel||'model')+(data.usedProxy?' ('+data.usedProxy+')':'')+'.');}
   else if(data.type==='error')show(data.text,true);
   else if(data.type==='applied')show('Applied to Git input.');
