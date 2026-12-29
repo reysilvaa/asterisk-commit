@@ -18,7 +18,7 @@ async function generateCommitMessage(opts = {}) {
   if (!models.length && !opts.model && !cfg.model) models = await fetchModels(cfg.baseUrl, cfg.apiKey, cfg.proxies);
 
   const picked = opts.model || cfg.model;
-  const pool = models.filter((m) => !opts.tier || opts.tier === 'all' || m.tier === opts.tier).map((m) => m.id);
+  const pool = models.map((m) => (typeof m === 'string' ? m : m?.id)).filter(Boolean);
   const candidates = (opts.autoRotate || !picked) && pool.length
     ? (picked ? [picked, ...pool.filter((id) => id !== picked)] : pool)
     : (picked ? [picked] : []);

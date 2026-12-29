@@ -9,6 +9,12 @@
   <img src="media/preview.jpg" alt="Asterisk Commit Preview" width="100%" />
 </p>
 
+## Brand & UI System
+
+<p align="center">
+  <img src="media/brandkit.jpg" alt="Asterisk Commit Brand & UI Kit" width="100%" />
+</p>
+
 ## Features
 
 - **Staged-First Diff Analysis** — Automatically prioritizes staged changes (`git diff --cached`). Falls back to all working-tree and untracked changes when nothing is staged.

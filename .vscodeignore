@@ -4,5 +4,6 @@
 build/**
 worker/**
 .gitignore
+example.html
 pnpm-lock.yaml
 *.vsix

@@ -67,8 +67,7 @@ async function fetchModels(baseUrl, apiKey, proxies) {
   const res = await httpRequest(`${baseUrl}/models`, { timeoutMs: 10000, proxies, headers: { Authorization: `Bearer ${apiKey}` } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const list = JSON.parse(res.text)?.data;
-  return (Array.isArray(list) ? list : []).map((m) => m?.id).filter(Boolean).sort((a, b) => a.localeCompare(b))
-    .map((id) => ({ id, tier: /free/i.test(id) ? 'free' : 'paid' }));
+  return (Array.isArray(list) ? list : []).map((m) => m?.id).filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 
 async function requestCommit(baseUrl, apiKey, model, systemPrompt, changes, extraPatterns, proxies) {
